@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VnBingo - Affichage</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        overflow: auto;
+        min-height: 100vh;
+        width: 100vw;
+        position: relative;
+      }
+
+      /* Image de fond personnalisée */
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image: var(--bg-image, none);
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        z-index: -2;
+      }
+
+      /* Overlay coloré transparent */
+      body::after {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        pointer-events: none;
+      }
+
+      /* Thèmes */
+      body.theme-classic {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+
+      body.theme-classic::after {
+        background: linear-gradient(
+          135deg,
+          rgba(102, 126, 234, 0.85) 0%,
+          rgba(118, 75, 162, 0.85) 100%
+        );
+      }
+
+      body.theme-dark {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      }
+
+      body.theme-dark::after {
+        background: linear-gradient(
+          135deg,
+          rgba(26, 26, 46, 0.85) 0%,
+          rgba(22, 33, 62, 0.85) 100%
+        );
+      }
+
+      body.theme-ocean {
+        background: linear-gradient(135deg, #0077be 0%, #00b4d8 100%);
+      }
+
+      body.theme-ocean::after {
+        background: linear-gradient(
+          135deg,
+          rgba(0, 119, 190, 0.85) 0%,
+          rgba(0, 180, 216, 0.85) 100%
+        );
+      }
+
+      body.theme-sunset {
+        background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+      }
+
+      body.theme-sunset::after {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 107, 107, 0.85) 0%,
+          rgba(254, 202, 87, 0.85) 100%
+        );
+      }
+
+      body.theme-forest {
+        background: linear-gradient(135deg, #2d6a4f 0%, #52b788 100%);
+      }
+
+      body.theme-forest::after {
+        background: linear-gradient(
+          135deg,
+          rgba(45, 106, 79, 0.85) 0%,
+          rgba(82, 183, 136, 0.85) 100%
+        );
+      }
+
+      body.theme-easter {
+        background: linear-gradient(
+          135deg,
+          #ffd6e8 0%,
+          #c3f0ca 50%,
+          #ffecb3 100%
+        );
+      }
+
+      body.theme-easter::after {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 214, 232, 0.85) 0%,
+          rgba(195, 240, 202, 0.85) 50%,
+          rgba(255, 236, 179, 0.85) 100%
+        );
+      }
+
+      .container {
+        min-height: 100vh;
+        width: 100vw;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-evenly;
+        align-items: center;
+        padding: clamp(5px, 1vh, 10px);
+        position: relative;
+        gap: 15px;
+      }
+
+      .header {
+        text-align: center;
+        color: white;
+        margin-bottom: 20px;
+        animation: fadeIn 1s;
+      }
+
+      .header h1 {
+        font-size: clamp(2rem, 5vw, 4rem);
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        margin-bottom: 10px;
+      }
+
+      .last-drawn-info {
+        font-size: clamp(1rem, 2vw, 1.5rem);
+        opacity: 0.9;
+      }
+
+      .bingo-grid {
+        display: grid;
+        gap: clamp(3px, 0.8vw, 12px);
+        padding: 0;
+        justify-content: center;
+        align-content: center;
+        flex-shrink: 1;
+        flex-grow: 0;
+      }
+
+      .number-cell {
+        aspect-ratio: 1;
+        border: clamp(2px, 0.4vw, 4px) solid rgba(255, 255, 255, 0.5);
+        border-radius: clamp(8px, 1.2vw, 14px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(1rem, 2.5vw, 2.5rem);
+        font-weight: 900;
+        background: rgba(255, 255, 255, 0.25);
+        color: white;
+        transition: all 0.3s ease;
+        min-width: 35px;
+        max-width: 100%;
+        backdrop-filter: blur(10px);
+        box-shadow:
+          0 4px 15px rgba(0, 0, 0, 0.2),
+          inset 0 2px 8px rgba(255, 255, 255, 0.2);
+        text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+      }
+
+      .number-cell.drawn {
+        background: rgba(0, 0, 0, 0.6);
+        opacity: 0.45;
+        text-decoration: line-through;
+        text-decoration-thickness: clamp(3px, 0.4vw, 4px);
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow:
+          0 2px 8px rgba(0, 0, 0, 0.4),
+          inset 0 2px 8px rgba(0, 0, 0, 0.3);
+        transform: scale(0.95);
+      }
+
+      /* Animation plein écran */
+      .fullscreen-animation {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        animation: fadeIn 0.5s ease-out;
+      }
+
+      .fullscreen-animation.active {
+        display: flex;
+      }
+
+      .animated-number {
+        font-size: clamp(8rem, 30vw, 25rem);
+        font-weight: bold;
+        color: white;
+        text-shadow: 0 0 40px rgba(255, 255, 255, 0.8);
+        animation: numberPulse 1s ease-in-out;
+      }
+
+      .theme-classic .animated-number {
+        color: #667eea;
+        text-shadow:
+          0 0 60px rgba(102, 126, 234, 0.8),
+          0 0 80px rgba(118, 75, 162, 0.6);
+      }
+
+      .theme-dark .animated-number {
+        color: #4dabf7;
+        text-shadow: 0 0 60px rgba(77, 171, 247, 0.8);
+      }
+
+      .theme-ocean .animated-number {
+        color: #00b4d8;
+        text-shadow: 0 0 60px rgba(0, 180, 216, 0.8);
+      }
+
+      .theme-sunset .animated-number {
+        color: #feca57;
+        text-shadow:
+          0 0 60px rgba(254, 202, 87, 0.8),
+          0 0 80px rgba(255, 107, 107, 0.6);
+      }
+
+      .theme-forest .animated-number {
+        color: #52b788;
+        text-shadow: 0 0 60px rgba(82, 183, 136, 0.8);
+      }
+
+      .theme-easter .animated-number {
+        color: #d946a6;
+        text-shadow:
+          0 0 60px rgba(217, 70, 166, 0.8),
+          0 0 80px rgba(236, 72, 153, 0.6);
+      }
+
+      .theme-easter .header {
+        color: #5a2357;
+      }
+
+      .theme-easter .header h1 {
+        text-shadow: 2px 2px 4px rgba(90, 35, 87, 0.2);
+      }
+
+      .theme-easter .number-cell {
+        background: linear-gradient(180deg, #fff 0%, #ffe8f5 40%, #ffd6e8 100%);
+        color: #5a2357;
+        border-color: rgba(217, 70, 166, 0.5);
+        font-weight: 800;
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+        border-width: clamp(3px, 0.4vw, 4px);
+        box-shadow:
+          inset 0 -8px 20px rgba(217, 70, 166, 0.15),
+          inset 0 3px 10px rgba(255, 255, 255, 0.8),
+          0 8px 20px rgba(217, 70, 166, 0.25);
+        position: relative;
+      }
+
+      .theme-easter .number-cell.drawn {
+        background: linear-gradient(
+          180deg,
+          rgba(217, 70, 166, 0.3) 0%,
+          rgba(217, 70, 166, 0.5) 100%
+        );
+        color: #5a2357;
+        opacity: 0.7;
+        border-color: rgba(217, 70, 166, 0.6);
+        text-decoration: line-through;
+        text-decoration-thickness: clamp(2px, 0.3vw, 3px);
+      }
+
+      .theme-easter .last-numbers-panel {
+        background: rgba(255, 255, 255, 0.9);
+        border: 3px solid rgba(217, 70, 166, 0.4);
+      }
+
+      .theme-easter .last-numbers-title {
+        color: #5a2357;
+        opacity: 1;
+      }
+
+      .theme-easter .last-number-item {
+        background: rgba(255, 255, 255, 0.9);
+        border: 3px solid rgba(217, 70, 166, 0.5);
+        color: #5a2357;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(217, 70, 166, 0.3);
+      }
+
+      .theme-easter .last-number-item.latest {
+        background: rgba(255, 182, 217, 0.6);
+        border-color: #d946a6;
+        box-shadow: 0 6px 20px rgba(217, 70, 166, 0.5);
+      }
+
+      @keyframes numberPulse {
+        0% {
+          transform: scale(0.8);
+          opacity: 0;
+        }
+        20% {
+          transform: scale(1.1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.05);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          backdrop-filter: blur(0px);
+        }
+        to {
+          opacity: 1;
+          backdrop-filter: blur(8px);
+        }
+      }
+
+      @keyframes slideOut {
+        to {
+          opacity: 0;
+          backdrop-filter: blur(0px);
+        }
+      }
+
+      .fullscreen-animation.closing {
+        animation: slideOut 0.6s ease-in-out forwards;
+      }
+
+      .last-numbers-panel {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(8px, 1.5vh, 15px);
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(15px);
+        padding: clamp(15px, 2vh, 25px) clamp(12px, 1.5vw, 20px);
+        border-radius: 20px;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        z-index: 100;
+        flex-shrink: 0;
+        max-width: 180px;
+        min-width: 140px;
+        width: clamp(140px, 14vw, 180px);
+      }
+
+      .last-numbers-panel.show {
+        display: flex;
+      }
+
+      /* Panneaux latéraux (gauche/droite) */
+      .last-numbers-panel.left {
+        order: -1;
+        align-self: center;
+      }
+
+      .last-numbers-panel.right {
+        order: 1;
+        align-self: center;
+      }
+
+      /* Panneaux horizontaux (haut/bas) */
+      .last-numbers-panel.top,
+      .last-numbers-panel.bottom {
+        flex-direction: row;
+        max-width: 100%;
+        width: 100%;
+        max-height: clamp(100px, 15vh, 130px);
+        padding: clamp(15px, 2vh, 20px) clamp(20px, 3vw, 30px);
+        overflow-x: auto;
+        justify-content: center;
+      }
+
+      .last-numbers-panel.top {
+        order: -1;
+      }
+
+      .last-numbers-panel.bottom {
+        order: 1;
+      }
+
+      .last-numbers-panel.top #lastNumbersList,
+      .last-numbers-panel.bottom #lastNumbersList {
+        flex-direction: row;
+        width: 100%;
+        flex-wrap: nowrap;
+        justify-content: center;
+      }
+
+      .last-numbers-panel.top .last-numbers-title,
+      .last-numbers-panel.bottom .last-numbers-title {
+        writing-mode: horizontal-tb;
+        margin-bottom: 0;
+        margin-right: 15px;
+        white-space: nowrap;
+        width: auto;
+        flex-shrink: 0;
+      }
+
+      .last-numbers-panel.top .last-number-item,
+      .last-numbers-panel.bottom .last-number-item {
+        width: clamp(70px, 10vw, 90px);
+        min-width: 65px;
+        flex-shrink: 0;
+        aspect-ratio: 1;
+      }
+
+      /* Adapter le container en fonction de la position du panneau */
+      .container:has(.last-numbers-panel.top.show),
+      .container:has(.last-numbers-panel.bottom.show) {
+        flex-direction: column;
+      }
+
+      .last-numbers-title {
+        color: white;
+        font-size: clamp(0.85rem, 1.8vw, 1.2rem);
+        font-weight: 800;
+        text-align: center;
+        opacity: 1;
+        margin-bottom: 8px;
+        width: 100%;
+        line-height: 1.3;
+        text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        letter-spacing: 0.5px;
+      }
+
+      #lastNumbersList {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+      }
+
+      .last-number-item {
+        background: rgba(255, 255, 255, 0.25);
+        color: white;
+        padding: clamp(8px, 1.2vh, 12px);
+        border-radius: 14px;
+        font-size: clamp(1.8rem, 4vw, 3rem);
+        font-weight: 900;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        aspect-ratio: 1;
+        min-height: 65px;
+        border: 3px solid rgba(255, 255, 255, 0.5);
+        box-shadow:
+          0 6px 16px rgba(0, 0, 0, 0.4),
+          inset 0 2px 8px rgba(255, 255, 255, 0.15);
+        transition: all 0.3s ease;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
+      }
+
+      .last-number-item.latest {
+        background: rgba(255, 255, 255, 0.45);
+        border-color: rgba(255, 255, 255, 0.9);
+        box-shadow:
+          0 8px 24px rgba(0, 0, 0, 0.5),
+          inset 0 2px 10px rgba(255, 255, 255, 0.3),
+          0 0 20px rgba(255, 255, 255, 0.3);
+        transform: scale(1.05);
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          padding: 5px;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .last-numbers-panel {
+          flex-direction: row;
+          width: 100%;
+          max-width: 100%;
+          max-height: none;
+          padding: 10px;
+        }
+
+        .last-numbers-panel.left,
+        .last-numbers-panel.right,
+        .last-numbers-panel.top,
+        .last-numbers-panel.bottom {
+          order: 0;
+        }
+
+        #lastNumbersList {
+          flex-direction: row;
+          overflow-x: auto;
+        }
+
+        .last-number-item {
+          min-width: 50px;
+          width: 60px;
+          aspect-ratio: 1;
+        }
+
+        .last-numbers-title {
+          writing-mode: horizontal-tb;
+          margin-bottom: 0;
+          margin-right: 10px;
+        }
+
+        .header {
+          margin-bottom: 5px;
+          display: none;
+        }
+
+        .number-cell {
+          font-size: clamp(0.7rem, 3vw, 1.5rem);
+          min-width: 25px;
+        }
+      }
+
+      @media (orientation: landscape) and (max-height: 600px) {
+        .container {
+          padding: 5px;
+          gap: 8px;
+        }
+
+        .last-numbers-panel {
+          padding: 12px 8px;
+          max-width: 100px;
+          min-width: 90px;
+        }
+
+        .last-number-item {
+          font-size: clamp(1.2rem, 2.5vw, 2rem);
+          min-height: 50px;
+        }
+
+        .bingo-grid {
+          gap: clamp(2px, 0.5vw, 8px);
+        }
+      }
+    </style>
+  </head>
+  <body class="theme-classic">
+    <div class="container">
+      <div class="last-numbers-panel" id="lastNumbersPanel">
+        <div class="last-numbers-title">Derniers numéros</div>
+        <div id="lastNumbersList"></div>
+      </div>
+      <div class="bingo-grid" id="bingoGrid"></div>
+    </div>
+
+    <div class="fullscreen-animation" id="fullscreenAnimation">
+      <div class="animated-number" id="animatedNumber">0</div>
+    </div>
+
+    <script>
+      let config = {
+        minNumber: 1,
+        maxNumber: 90,
+        columns: 10,
+        animationDuration: 3,
+        theme: "classic",
+        displayOrder: "row",
+        offset: 0,
+        showLastNumbers: "none",
+        backgroundImage: "",
+      };
+
+      let drawnNumbers = [];
+      let lastDrawnTime = 0;
+      let lastConfigTime = 0;
+      let animationTimeout = null;
+
+      // Initialisation
+      function init() {
+        loadConfig();
+        loadDrawnNumbers();
+        applyTheme();
+        renderGrid();
+        updateLastNumbers();
+        watchStorage();
+      }
+
+      // Charger la configuration
+      function loadConfig() {
+        const savedConfig = localStorage.getItem("bingoConfig");
+        if (savedConfig) {
+          config = JSON.parse(savedConfig);
+        }
+      }
+
+      // Charger les numéros tirés
+      function loadDrawnNumbers() {
+        const saved = localStorage.getItem("bingoDrawnNumbers");
+        if (saved) {
+          drawnNumbers = JSON.parse(saved);
+        }
+      }
+
+      // Appliquer le thème
+      function applyTheme() {
+        document.body.className = "theme-" + config.theme;
+
+        // Appliquer l'image de fond si définie
+        if (config.backgroundImage && config.backgroundImage.trim() !== "") {
+          document.body.style.setProperty(
+            "--bg-image",
+            `url('${config.backgroundImage}')`,
+          );
+        } else {
+          document.body.style.setProperty("--bg-image", "none");
+        }
+      }
+
+      // Générer la grille
+      function renderGrid() {
+        const grid = document.getElementById("bingoGrid");
+        const totalNumbers = config.maxNumber - config.minNumber + 1;
+
+        // Adapter selon l'ordre d'affichage
+        let rows, cols;
+        if (config.displayOrder === "column") {
+          // Mode colonne : config.columns représente le nombre de lignes
+          rows = config.columns;
+          cols = Math.ceil((totalNumbers + config.offset) / rows);
+        } else {
+          // Mode ligne : config.columns représente le nombre de colonnes
+          cols = config.columns;
+          rows = Math.ceil((totalNumbers + config.offset) / cols);
+        }
+
+        // Calculer la taille maximale des cellules pour tenir dans l'écran
+        const containerPadding = window.innerWidth <= 768 ? 10 : 20;
+
+        // Calculer l'espace réservé pour le panneau si visible
+        let panelWidth = 0;
+        let panelHeight = 0;
+
+        if (config.showLastNumbers !== "none") {
+          // Détecter le ratio d'aspect pour adapter la position
+          const aspectRatio = window.innerWidth / window.innerHeight;
+          const isLandscape = aspectRatio > 1;
+          let actualPosition = config.showLastNumbers;
+
+          // Adapter la position en fonction du ratio d'aspect
+          if (isLandscape) {
+            if (actualPosition === "top") actualPosition = "left";
+            if (actualPosition === "bottom") actualPosition = "right";
+          } else {
+            if (actualPosition === "left") actualPosition = "top";
+            if (actualPosition === "right") actualPosition = "bottom";
+          }
+
+          // Réserver l'espace selon la position effective
+          if (actualPosition === "left" || actualPosition === "right") {
+            panelWidth = Math.min(180, window.innerWidth * 0.14) + 20; // largeur du panneau + gap
+          } else if (actualPosition === "top" || actualPosition === "bottom") {
+            panelHeight = Math.min(130, window.innerHeight * 0.15) + 20; // hauteur du panneau + gap
+          }
+        }
+
+        // Estimer la taille des gaps
+        const gapSize = Math.max(3, Math.min(12, window.innerWidth * 0.008));
+        const totalGapWidth = gapSize * (cols - 1);
+        const totalGapHeight = gapSize * (rows - 1);
+
+        // Calculer l'espace disponible pour la grille
+        let availableWidth =
+          window.innerWidth - containerPadding * 2 - panelWidth;
+        let availableHeight =
+          window.innerHeight - containerPadding * 2 - panelHeight;
+
+        // Sur mobile en colonne, pas de panneau à côté
+        if (window.innerWidth <= 768) {
+          availableWidth = window.innerWidth - containerPadding * 2;
+          if (config.showLastNumbers !== "none") {
+            availableHeight -= 80; // hauteur du panneau horizontal
+          }
+        }
+
+        // Utiliser 96% de l'espace pour plus de marge
+        availableWidth *= 0.96;
+        availableHeight *= 0.96;
+
+        const maxCellWidth = (availableWidth - totalGapWidth) / cols;
+        const maxCellHeight = (availableHeight - totalGapHeight) / rows;
+        const cellSize = Math.floor(Math.min(maxCellWidth, maxCellHeight));
+
+        // Configurer la grille selon l'ordre d'affichage
+        if (config.displayOrder === "column") {
+          // Mode colonne : définir les lignes et colonnes calculées
+          grid.style.gridTemplateRows = `repeat(${rows}, ${cellSize}px)`;
+          grid.style.gridTemplateColumns = `repeat(${cols}, ${cellSize}px)`;
+          grid.style.gridAutoFlow = "column";
+        } else {
+          // Mode ligne : définir les colonnes normalement
+          grid.style.gridTemplateColumns = `repeat(${cols}, ${cellSize}px)`;
+          grid.style.gridTemplateRows = `repeat(${rows}, ${cellSize}px)`;
+          grid.style.gridAutoFlow = "row";
+        }
+
+        grid.style.gap = `${gapSize}px`;
+
+        grid.innerHTML = "";
+
+        // Ajouter des cellules vides pour l'offset
+        for (let i = 0; i < config.offset; i++) {
+          const cell = document.createElement("div");
+          cell.className = "number-cell";
+          cell.style.opacity = "0";
+          cell.style.pointerEvents = "none";
+          cell.textContent = "";
+          grid.appendChild(cell);
+        }
+
+        // Ajouter les numéros dans l'ordre normal (CSS Grid gère l'ordre)
+        for (let i = config.minNumber; i <= config.maxNumber; i++) {
+          const cell = document.createElement("div");
+          cell.className = "number-cell";
+          if (drawnNumbers.includes(i)) {
+            cell.classList.add("drawn");
+          }
+          cell.textContent = i;
+          grid.appendChild(cell);
+        }
+      }
+
+      // Mettre à jour l'affichage des 5 derniers numéros
+      function updateLastNumbers() {
+        const panel = document.getElementById("lastNumbersPanel");
+        const list = document.getElementById("lastNumbersList");
+
+        // Masquer le panneau si désactivé
+        if (config.showLastNumbers === "none" || drawnNumbers.length === 0) {
+          panel.classList.remove("show", "left", "right", "top", "bottom");
+          return;
+        }
+
+        // Détecter le ratio d'aspect pour adapter automatiquement la position
+        const aspectRatio = window.innerWidth / window.innerHeight;
+        const isLandscape = aspectRatio > 1;
+        let actualPosition = config.showLastNumbers;
+
+        // Adapter la position en fonction du ratio d'aspect
+        if (isLandscape) {
+          // Mode paysage : préférer gauche/droite
+          if (actualPosition === "top") actualPosition = "left";
+          if (actualPosition === "bottom") actualPosition = "right";
+        } else {
+          // Mode portrait : préférer haut/bas
+          if (actualPosition === "left") actualPosition = "top";
+          if (actualPosition === "right") actualPosition = "bottom";
+        }
+
+        // Afficher et positionner le panneau
+        panel.classList.add("show");
+        panel.classList.remove("left", "right", "top", "bottom");
+        panel.classList.add(actualPosition);
+
+        // Obtenir les 5 derniers numéros
+        const lastNumbers = drawnNumbers.slice(-5).reverse();
+
+        // Afficher les numéros
+        list.innerHTML = "";
+        lastNumbers.forEach((num, index) => {
+          const item = document.createElement("div");
+          item.className = "last-number-item";
+          if (index === 0) {
+            item.classList.add("latest");
+          }
+          item.textContent = num;
+          list.appendChild(item);
+        });
+      }
+
+      // Afficher l'animation en plein écran
+      function showAnimation(number) {
+        // Ne pas jouer d'animation si la durée est 0
+        if (config.animationDuration === 0) {
+          return;
+        }
+
+        const animation = document.getElementById("fullscreenAnimation");
+        const animatedNumber = document.getElementById("animatedNumber");
+
+        // Annuler l'animation précédente si elle existe
+        if (animationTimeout) {
+          clearTimeout(animationTimeout);
+        }
+
+        animatedNumber.textContent = number;
+        animation.classList.remove("closing");
+        animation.classList.add("active");
+
+        // Durée de l'animation en millisecondes
+        const duration = config.animationDuration * 1000;
+
+        animationTimeout = setTimeout(() => {
+          animation.classList.add("closing");
+          setTimeout(() => {
+            animation.classList.remove("active", "closing");
+          }, 600);
+        }, duration);
+      }
+
+      // Surveiller les changements dans localStorage
+      function watchStorage() {
+        // Écouter les changements de localStorage
+        window.addEventListener("storage", (e) => {
+          if (
+            e.key === "bingoDrawnNumbers" ||
+            e.key === "bingoConfig" ||
+            e.key === "bingoLastDrawnTime" ||
+            e.key === "bingoConfigTime"
+          ) {
+            handleStorageChange();
+          }
+        });
+
+        // Polling pour détecter les changements (même fenêtre)
+        setInterval(() => {
+          let hasChanged = false;
+
+          // Vérifier les changements de numéros tirés
+          const currentTime = localStorage.getItem("bingoLastDrawnTime");
+          if (currentTime && parseInt(currentTime) > lastDrawnTime) {
+            hasChanged = true;
+          }
+
+          // Vérifier les changements de configuration
+          const configTime = localStorage.getItem("bingoConfigTime");
+          if (configTime && parseInt(configTime) > lastConfigTime) {
+            hasChanged = true;
+          }
+
+          if (hasChanged) {
+            handleStorageChange();
+          }
+        }, 100);
+      }
+
+      // Gérer les changements de localStorage
+      function handleStorageChange() {
+        const previousCount = drawnNumbers.length;
+
+        loadConfig();
+        loadDrawnNumbers();
+        applyTheme();
+
+        // Vérifier s'il y a un nouveau numéro
+        if (drawnNumbers.length > previousCount) {
+          const newNumber = drawnNumbers[drawnNumbers.length - 1];
+          showAnimation(newNumber);
+        }
+
+        // Vérifier si on doit rejouer l'animation
+        const currentTime = localStorage.getItem("bingoLastDrawnTime");
+        if (currentTime) {
+          const timestamp = parseInt(currentTime);
+          if (timestamp > lastDrawnTime && drawnNumbers.length > 0) {
+            lastDrawnTime = timestamp;
+            const lastNumber = drawnNumbers[drawnNumbers.length - 1];
+            showAnimation(lastNumber);
+          }
+        }
+
+        // Mettre à jour le timestamp de config
+        const configTime = localStorage.getItem("bingoConfigTime");
+        if (configTime) {
+          lastConfigTime = parseInt(configTime);
+        }
+
+        renderGrid();
+        updateLastNumbers();
+      }
+
+      // Initialiser au chargement
+      init();
+
+      // Redimensionner la grille quand la fenêtre change de taille
+      let resizeTimeout;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+          updateLastNumbers();
+          renderGrid();
+        }, 250);
+      });
+
+      // Afficher l'animation du dernier numéro au chargement si disponible
+      if (drawnNumbers.length > 0) {
+        const lastTime = localStorage.getItem("bingoLastDrawnTime");
+        if (lastTime) {
+          lastDrawnTime = parseInt(lastTime);
+          const lastNumber = drawnNumbers[drawnNumbers.length - 1];
+          // Afficher l'animation après un court délai pour s'assurer que tout est chargé
+          setTimeout(() => showAnimation(lastNumber), 500);
+        }
+      }
+    </script>
+  </body>
+</html>
