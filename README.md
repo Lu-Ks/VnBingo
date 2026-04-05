@@ -46,9 +46,17 @@ Application web 100% client-side pour gérer des parties de bingo/loto sans serv
   - Contraste amélioré entre numéros tirés et non-tirés
   - Ombres et effets 3D pour plus de profondeur
 
+## 🌐 Déploiement
+
+Ce projet est déployé sur **GitHub Pages** avec un domaine personnalisé.
+
+📖 **[Voir le guide de déploiement complet](DEPLOYMENT.md)**
+
+Le site est accessible sur : **https://vnbingo.lu-ks.dev**
+
 ## 📋 Utilisation
 
-1. **Ouvrir [index.html](index.html)** dans votre navigateur
+1. **Ouvrir [index.html](index.html)** dans votre navigateur (ou visiter https://vnbingo.lu-ks.dev)
 2. **Configurer** la partie selon vos besoins
 3. **Cliquer sur "Appliquer la configuration"**
 4. **Ouvrir l'affichage** via le bouton "Ouvrir l'affichage"
